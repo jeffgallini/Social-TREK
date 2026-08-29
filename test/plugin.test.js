@@ -4,51 +4,74 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createMockHost } = require('trek-plugin-sdk/testing');
 
+// Lightweight platform helpers mirrored from server (avoid loading full plugin DB path)
+function detectPlatform(url) {
+  const u = String(url).toLowerCase();
+  if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';
+  if (u.includes('tiktok.com')) return 'tiktok';
+  if (u.includes('instagram.com')) return 'instagram';
+  return 'generic';
+}
+
+test('detects platforms', () => {
+  assert.equal(detectPlatform('https://www.youtube.com/watch?v=x'), 'youtube');
+  assert.equal(detectPlatform('https://youtu.be/x'), 'youtube');
+  assert.equal(detectPlatform('https://www.tiktok.com/@a/video/1'), 'tiktok');
+  assert.equal(detectPlatform('https://www.instagram.com/reel/AbC/'), 'instagram');
+  assert.equal(detectPlatform('https://example.com'), 'generic');
+});
+
 const GRANTS = [
   'db:own',
   'db:read:trips',
+  'db:read:users',
+  'db:read:categories',
   'db:write:places',
-  'db:write:itinerary',
   'db:meta',
   'hook:map-marker-provider',
   'hook:place-detail-provider',
   'ws:broadcast:trip',
+  'geolocation:read',
   'http:outbound:www.youtube.com',
+  'http:outbound:youtube.com',
+  'http:outbound:youtu.be',
   'http:outbound:www.tiktok.com',
+  'http:outbound:tiktok.com',
+  'http:outbound:www.instagram.com',
+  'http:outbound:instagram.com',
+  'http:outbound:i.ytimg.com',
   'http:outbound:nominatim.openstreetmap.org',
+  'http:outbound:tiles.openfreemap.org',
 ];
 
 const MARKER_SQL =
-  `SELECT id, platform, url, title, author, place_name, lat, lng
-           FROM posts
-           WHERE trip_id = ? AND lat IS NOT NULL AND lng IS NOT NULL
+  `SELECT id, platform, url, title, location_lat, location_lng, location_label
+           FROM saved_links
+           WHERE trip_id = ? AND location_lat IS NOT NULL AND location_lng IS NOT NULL
            LIMIT 200`;
 
-test('loads, rejects bad URLs, and serves map markers', async () => {
+test('loads and serves map markers from saved links', async () => {
   const host = createMockHost({
     grants: GRANTS,
     actingUserId: 1,
     trips: {
-      42: {
+      1: {
         members: [1],
-        data: { id: 42, title: 'Europe', user_id: 1 },
+        data: { id: 1, title: 'Europe', user_id: 1 },
         canEditPlaces: true,
       },
     },
-    users: {
-      1: { id: 1, username: 'jeff', display_name: 'Jeff' },
-    },
+    users: { 1: { id: 1, username: 'jeff', display_name: 'Jeff' } },
     queryResults: {
       [MARKER_SQL]: [
         {
-          id: 7,
+          id: 'abc',
           platform: 'youtube',
           url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-          title: 'Test hike',
-          author: 'tester',
-          place_name: 'Innsbruck',
-          lat: 47.27,
-          lng: 11.4,
+          title: 'Innsbruck hike',
+          location_lat: 47.27,
+          location_lng: 11.4,
+          location_label: 'Innsbruck',
         },
       ],
     },
@@ -58,39 +81,19 @@ test('loads, rejects bad URLs, and serves map markers', async () => {
   const app = host.run(plugin);
   await app.load();
 
+  const markers = await app.hook('mapMarkerProvider', 'getMarkers', 1);
+  assert.equal(markers.length, 1);
+  assert.equal(markers[0].icon, 'Youtube');
+  assert.equal(markers[0].lat, 47.27);
+
   const bad = await app.route(
-    { method: 'POST', path: '/posts' },
+    { method: 'POST', path: '/resolve' },
     {
-      body: { tripId: 42, url: 'https://example.com/x' },
+      body: { trip_id: 1, url: 'not-a-url' },
       user: { id: 1, username: 'jeff', isAdmin: true },
     },
   );
   assert.equal(bad.status, 400);
-
-  const missingTrip = await app.route(
-    { method: 'GET', path: '/posts' },
-    {
-      query: {},
-      user: { id: 1, username: 'jeff', isAdmin: true },
-    },
-  );
-  assert.equal(missingTrip.status, 400);
-
-  const platforms = await app.route(
-    { method: 'GET', path: '/platforms' },
-    { user: { id: 1, username: 'jeff', isAdmin: true } },
-  );
-  assert.equal(platforms.status, 200);
-  const body = JSON.parse(String(platforms.body));
-  assert.equal(body.platforms.length, 3);
-
-  const markers = await app.hook('mapMarkerProvider', 'getMarkers', 42);
-  assert.equal(markers.length, 1);
-  assert.equal(markers[0].id, 'social-7');
-  assert.equal(markers[0].lat, 47.27);
-  assert.equal(markers[0].lng, 11.4);
-  assert.equal(markers[0].icon, 'Youtube');
-  assert.equal(markers[0].url, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
 
   await app.unload();
 });

@@ -5,542 +5,1101 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Social TREK</title>
   <!-- trek:ui -->
+  <link rel="stylesheet" href="./vendor/maplibre-gl.css" />
   <style>
-    html, body {
-      margin: 0;
-      min-height: 100%;
-    }
-    body {
-      overflow: auto;
-    }
-    .app {
-      min-height: 100%;
-      box-sizing: border-box;
-      padding: 12px 14px 18px;
-    }
-    .app-inner {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .hero-row {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .hero-row .trek-title {
-      margin: 0;
-      font-size: 1.25rem;
-    }
-    .composer {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 12px;
-      border: 1px solid var(--border-primary);
-      border-radius: var(--radius-md, 12px);
-      background: var(--bg-secondary);
-    }
-    .composer label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
-    .composer input,
-    .composer textarea {
-      width: 100%;
-      box-sizing: border-box;
-      font-size: 16px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border-primary);
-      background: var(--bg-input);
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    body.trek-ui {
       color: var(--text-primary);
+      background: var(--bg-primary);
     }
-    .composer textarea {
-      min-height: 64px;
-      resize: vertical;
+
+    /* Full-bleed map like Plan */
+    .ss-root { position: relative; height: 100%; width: 100%; }
+    .ss-map-pane { position: absolute; inset: 0; }
+    #ss-map { position: absolute; inset: 0; }
+    .maplibregl-ctrl-attrib { font-size: 10px !important; opacity: .7; }
+
+    /* View mode: feed hides map, expands side panel */
+    .ss-root[data-view="feed"] .ss-map-pane { display: none; }
+    .ss-root[data-view="feed"] .ss-side {
+      left: 10px; right: 10px; top: 10px; bottom: 10px;
+      width: auto; max-width: 720px; margin: 0 auto;
     }
-    .row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+    .ss-root[data-view="feed"] .ss-map-bar,
+    .ss-root[data-view="feed"] .ss-map-hint { display: none; }
+    .ss-root[data-view="feed"] .ss-item-thumb {
+      width: 72px; height: 96px; border-radius: 10px;
     }
-    @media (max-width: 560px) {
-      .row-2 { grid-template-columns: 1fr; }
+    .ss-root[data-view="feed"] .ss-item {
+      padding: 10px; gap: 12px; align-items: stretch;
     }
-    .filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .filters button[aria-pressed="true"] {
-      background: var(--accent);
-      color: var(--accent-text);
-      border-color: var(--accent);
-    }
-    .post-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding-bottom: 24px;
-    }
-    .post {
-      border: 1px solid var(--border-primary);
-      border-radius: 12px;
-      padding: 12px;
-      background: var(--bg-card);
-    }
-    .post-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .post-title {
-      font-weight: 600;
-      color: var(--text-primary);
-      line-height: 1.3;
-      word-break: break-word;
-    }
-    .post-meta {
-      margin-top: 4px;
-      font-size: 13px;
-      color: var(--text-muted);
-    }
-    .post-loc {
-      margin-top: 8px;
-      font-size: 13px;
-      color: var(--text-secondary);
-    }
-    .post-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
-    }
-    .empty {
-      text-align: center;
-      padding: 28px 12px;
-      color: var(--text-muted);
-    }
-    .geo-results {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      margin-top: 6px;
-    }
-    .geo-results button {
-      text-align: left;
-      font-size: 13px;
-      padding: 8px 10px;
-      border-radius: 8px;
+    .ss-root[data-view="feed"] .ss-item-title { white-space: normal; font-size: 14px; }
+    .ss-root[data-view="feed"] .ss-list { padding: 0 12px 16px; }
+
+    .ss-view-toggle {
+      display: flex; gap: 4px;
+      padding: 3px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--bg-hover) 80%, transparent);
       border: 1px solid var(--border-faint);
-      background: var(--bg-hover);
-      color: var(--text-secondary);
+    }
+    .ss-view-toggle button {
+      flex: 1; border: 0; background: transparent;
+      color: var(--text-muted);
+      font: inherit; font-size: 12px; font-weight: 600;
+      padding: 7px 8px; border-radius: 999px;
       cursor: pointer;
     }
-    .geo-results button:hover {
-      background: var(--accent-subtle);
-      color: var(--text-primary);
+    .ss-view-toggle button[data-active="true"] {
+      background: var(--accent);
+      color: var(--accent-text);
     }
-    .loc-panel {
-      margin-top: 10px;
-      padding-top: 10px;
+
+    /* Floating category strip (Plan map toolbar) */
+    .ss-map-bar {
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      z-index: 6;
+      display: flex; gap: 2px; align-items: center;
+      padding: 4px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--bg-card) 78%, transparent);
+      border: 1px solid var(--border-faint);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--shadow-sm, 0 4px 16px rgba(0,0,0,.2));
+      max-width: calc(100% - 400px);
+      overflow-x: auto;
+    }
+    .ss-map-chip {
+      border: 0; background: transparent;
+      color: var(--text-muted);
+      width: 36px; height: 36px; border-radius: 999px;
+      cursor: pointer; font-size: 14px;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .ss-map-chip:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .ss-map-chip[data-active="true"] {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .ss-map-hint {
+      position: absolute; left: 16px; bottom: 16px; z-index: 5;
+      padding: 8px 12px; border-radius: 10px;
+      font-size: 12px; color: var(--text-muted);
+      background: color-mix(in srgb, var(--bg-card) 82%, transparent);
+      border: 1px solid var(--border-faint);
+      backdrop-filter: blur(12px);
+      pointer-events: none;
+      max-width: min(280px, 40vw);
+    }
+    .ss-map-hint[data-pin="true"] {
+      color: var(--accent-text);
+      background: var(--accent);
+      border-color: transparent;
+    }
+
+    /* Right glass panel — mirrors Plan places rail */
+    .ss-side {
+      position: absolute; top: 10px; right: 10px; bottom: 10px;
+      width: min(340px, calc(100% - 20px));
+      z-index: 8;
+      display: flex; flex-direction: column;
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--bg-card) 82%, transparent);
+      border: 1px solid var(--border-faint);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--shadow-md, 0 8px 28px rgba(0,0,0,.28));
+      overflow: hidden;
+      min-height: 0;
+      transition: width .2s ease, left .2s ease, right .2s ease;
+    }
+    .ss-side-head {
+      flex: 0 0 auto;
+      padding: 12px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .ss-add-btn {
+      width: 100%; border: 0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font: inherit; font-weight: 600; font-size: 14px;
+      cursor: pointer;
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+    .ss-add-btn:hover { background: var(--accent-hover); }
+    .ss-add-btn:active { transform: scale(.99); }
+
+    /* Segmented pills: All / Located / Unlocated */
+    .ss-seg {
+      display: flex; gap: 4px;
+      padding: 3px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--bg-hover) 80%, transparent);
+      border: 1px solid var(--border-faint);
+    }
+    .ss-seg-btn {
+      flex: 1; border: 0; background: transparent;
+      color: var(--text-muted);
+      font: inherit; font-size: 12px; font-weight: 600;
+      padding: 7px 6px; border-radius: 999px;
+      cursor: pointer; white-space: nowrap;
+    }
+    .ss-seg-btn[data-active="true"] {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+    .ss-seg-btn .n { opacity: .85; font-weight: 500; }
+
+    .ss-search-row {
+      display: flex; gap: 8px; align-items: center;
+    }
+    .ss-search-wrap {
+      flex: 1; min-width: 0; position: relative;
+    }
+    .ss-search-wrap .trek-input {
+      width: 100%;
+      padding-left: 34px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+    .ss-search-ico {
+      position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+      color: var(--text-faint); font-size: 13px; pointer-events: none;
+    }
+    .ss-search-row .trek-select {
+      width: 42%; min-width: 0; font-size: 12px; border-radius: 10px;
+    }
+
+    .ss-list {
+      flex: 1; min-height: 0; overflow: auto;
+      padding: 0 8px 10px;
+    }
+    .ss-empty {
+      padding: 40px 18px; text-align: center;
+      color: var(--text-muted); font-size: 13px; line-height: 1.45;
+    }
+
+    .ss-item {
+      display: flex; gap: 10px; align-items: center;
+      padding: 8px; border-radius: 12px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      position: relative;
+    }
+    .ss-item:hover { background: var(--bg-hover); }
+    .ss-item[data-active="true"] {
+      background: var(--accent-subtle);
+      border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+    }
+    .ss-item-thumb {
+      width: 42px; height: 42px; border-radius: 50%;
+      overflow: hidden; flex-shrink: 0;
+      background: var(--bg-hover);
+      border: 1.5px solid color-mix(in srgb, #fff 35%, transparent);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; color: var(--text-faint);
+      position: relative;
+    }
+    .ss-item-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ss-item-thumb .ss-anim {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      opacity: 0; pointer-events: none;
+      transition: opacity .15s ease;
+    }
+    .ss-item-thumb[data-playing="true"] .ss-anim { opacity: 1; }
+    .ss-item-thumb[data-playing="true"] img.ss-poster { opacity: 0; }
+    .ss-item-thumb[data-playing="true"]:not(:has(.ss-anim)) img.ss-poster {
+      opacity: 1;
+      animation: ss-ken 2.4s ease-in-out infinite alternate;
+    }
+    @keyframes ss-ken {
+      from { transform: scale(1); }
+      to { transform: scale(1.12); }
+    }
+    .ss-item-thumb .ss-play-dot {
+      position: absolute; right: 3px; bottom: 3px;
+      width: 18px; height: 18px; border-radius: 999px;
+      background: color-mix(in srgb, #000 65%, transparent);
+      color: #fff; font-size: 9px;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .ss-item-body { flex: 1; min-width: 0; }
+    .ss-item-title {
+      font-weight: 600; font-size: 13px; line-height: 1.25;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .ss-item-meta {
+      font-size: 11px; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .ss-item-actions { display: flex; gap: 2px; flex-shrink: 0; opacity: .55; }
+    .ss-item:hover .ss-item-actions { opacity: 1; }
+    .ss-icon-btn {
+      border: 0; background: transparent; color: var(--text-muted);
+      width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 13px;
+    }
+    .ss-icon-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .ss-icon-btn.danger:hover { color: var(--danger); }
+
+    /* Circular photo markers — Plan style */
+    .ss-bubble {
+      width: 44px; height: 44px; border-radius: 50%;
+      overflow: hidden; cursor: pointer;
+      border: 2.5px solid #fff;
+      box-shadow: 0 2px 10px rgba(0,0,0,.4);
+      background: var(--bg-card);
+      transition: transform .15s ease, box-shadow .15s ease;
+      position: relative;
+    }
+    .ss-bubble img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ss-bubble .ss-anim {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      opacity: 0; pointer-events: none;
+    }
+    .ss-bubble[data-playing="true"] .ss-anim { opacity: 1; }
+    .ss-bubble[data-playing="true"] img.ss-poster { opacity: 0; }
+    .ss-bubble[data-active="true"] {
+      transform: scale(1.18);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent), 0 4px 14px rgba(0,0,0,.45);
+    }
+    .ss-bubble-ph {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; color: var(--text-faint);
+      background: var(--bg-hover);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ss-bubble { transition: none; }
+      .ss-item-thumb .ss-anim, .ss-bubble .ss-anim { transition: none; }
+    }
+
+    /* Preview player sheet */
+    .ss-player {
+      position: fixed; inset: 0; z-index: 120;
+      display: none; align-items: flex-end; justify-content: center;
+      background: color-mix(in srgb, #000 55%, transparent);
+      padding: 12px;
+    }
+    .ss-player[data-open="true"] { display: flex; }
+    .ss-player-sheet {
+      width: min(520px, 100%);
+      border-radius: 18px 18px 14px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-faint);
+      overflow: hidden;
+      box-shadow: var(--shadow-md, 0 16px 40px rgba(0,0,0,.4));
+      animation: ss-up .2s ease;
+    }
+    @keyframes ss-up {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .ss-player-media {
+      position: relative;
+      aspect-ratio: 9/12;
+      max-height: 58vh;
+      background: #000;
+      overflow: hidden;
+    }
+    .ss-player-media img {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover;
+    }
+    .ss-player-media .ss-anim { z-index: 1; }
+    .ss-player-meta { padding: 14px 16px 16px; }
+    .ss-player-title { font-weight: 700; font-size: 16px; margin: 0 0 4px; }
+    .ss-player-sub { font-size: 13px; color: var(--text-muted); margin: 0 0 12px; }
+    .ss-player-actions { display: flex; gap: 8px; }
+    .ss-player-actions .trek-btn { flex: 1; }
+
+    /* Modal */
+    .ss-modal-backdrop {
+      position: fixed; inset: 0; z-index: 100;
+      background: color-mix(in srgb, #000 55%, transparent);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .ss-modal-backdrop[data-open="true"] { display: flex; }
+    .ss-modal {
+      width: min(520px, 100%);
+      max-height: min(90vh, 760px);
+      overflow: auto;
+      border-radius: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-faint);
+      box-shadow: var(--shadow-md, 0 16px 40px rgba(0,0,0,.35));
+      display: flex; flex-direction: column;
+    }
+    .ss-modal-head {
+      padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border-faint);
+      font-weight: 600;
+    }
+    .ss-modal-body {
+      padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .ss-modal-foot {
+      padding: 12px 16px;
+      display: flex; gap: 8px; justify-content: flex-end;
       border-top: 1px solid var(--border-faint);
     }
-    .hidden { display: none !important; }
-    .count-chip { white-space: nowrap; }
+    .ss-field label {
+      display: block; font-size: 12px; color: var(--text-muted);
+      margin-bottom: 4px; font-weight: 500;
+    }
+    .ss-field .trek-input,
+    .ss-field .trek-textarea,
+    .ss-field .trek-select { width: 100%; }
+    .ss-preview {
+      border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border-faint);
+      background: var(--bg-hover);
+      aspect-ratio: 16/9;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+    }
+    .ss-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .ss-preview-ph { color: var(--text-faint); font-size: 13px; text-align: center; padding: 16px; }
+    .ss-platform-chip {
+      position: absolute; top: 8px; left: 8px;
+      font-size: 10px; text-transform: uppercase; letter-spacing: .04em;
+      padding: 3px 8px; border-radius: 999px;
+      background: color-mix(in srgb, #000 55%, transparent); color: #fff;
+    }
+    .ss-loc-row { display: flex; gap: 6px; }
+    .ss-loc-row .trek-input { flex: 1; }
+    .ss-loc-coords { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+    .ss-status { font-size: 12px; color: var(--text-muted); }
+    .ss-status[data-err="true"] { color: var(--danger); }
+    .ss-csp-note {
+      font-size: 11px; color: var(--text-faint); line-height: 1.35; margin-top: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .ss-root[data-view="map"] .ss-side {
+        top: auto; left: 8px; right: 8px; bottom: 8px;
+        width: auto; height: 46%;
+      }
+      .ss-map-bar { max-width: calc(100% - 24px); top: 8px; }
+      .ss-root[data-view="feed"] .ss-side {
+        left: 0; right: 0; top: 0; bottom: 0;
+        border-radius: 0; max-width: none;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="app-inner">
-      <div class="hero-row">
-        <div>
-          <div class="trek-title">Social</div>
-          <p class="trek-muted" style="margin: 4px 0 0">Save Instagram, TikTok &amp; YouTube posts for this trip. Pins with a location show on the Plan map.</p>
+  <div class="ss-root" data-view="map" id="ss-root">
+    <div class="ss-map-pane">
+      <div id="ss-map"></div>
+      <div class="ss-map-bar" id="ss-map-bar" title="Filter by category"></div>
+      <div class="ss-map-hint" id="ss-map-hint">Posts with a location appear on the map</div>
+    </div>
+
+    <aside class="ss-side">
+      <div class="ss-side-head">
+        <div class="ss-view-toggle" role="tablist" aria-label="View mode">
+          <button type="button" data-view="map" data-active="true">Map</button>
+          <button type="button" data-view="feed" data-active="false">Feed</button>
         </div>
-        <span class="trek-chip trek-chip--accent count-chip" id="count">0</span>
+
+        <button type="button" class="ss-add-btn" id="ss-open-add">+ Add social post</button>
+
+        <div class="ss-seg" role="tablist" aria-label="Filter posts">
+          <button type="button" class="ss-seg-btn" data-scope="all" data-active="true">All <span class="n" id="ss-n-all">(0)</span></button>
+          <button type="button" class="ss-seg-btn" data-scope="located" data-active="false">Located <span class="n" id="ss-n-loc">(0)</span></button>
+          <button type="button" class="ss-seg-btn" data-scope="unlocated" data-active="false">Unlocated <span class="n" id="ss-n-unloc">(0)</span></button>
+        </div>
+
+        <div class="ss-search-row">
+          <div class="ss-search-wrap">
+            <span class="ss-search-ico" aria-hidden="true">⌕</span>
+            <input class="trek-input" id="ss-search" type="search" placeholder="Search posts…" />
+          </div>
+          <select class="trek-select" id="ss-filter-category" aria-label="Category">
+            <option value="">All Categories</option>
+          </select>
+        </div>
       </div>
-
-      <div class="filters" id="filters">
-        <button class="trek-btn" type="button" data-platform="" aria-pressed="true">All</button>
-        <button class="trek-btn" type="button" data-platform="youtube" aria-pressed="false">YouTube</button>
-        <button class="trek-btn" type="button" data-platform="instagram" aria-pressed="false">Instagram</button>
-        <button class="trek-btn" type="button" data-platform="tiktok" aria-pressed="false">TikTok</button>
+      <div class="ss-list" id="ss-list">
+        <div class="ss-empty">No posts yet. Add an Instagram Reel, YouTube video, or TikTok.</div>
       </div>
+    </aside>
+  </div>
 
-      <div class="post-list" id="list"></div>
-
-      <div class="composer" id="composer">
-        <div>
-          <label for="url">Post link</label>
-          <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=… or Instagram / TikTok URL" />
+  <div class="ss-player" id="ss-player" data-open="false" role="dialog" aria-modal="true">
+    <div class="ss-player-sheet">
+      <div class="ss-player-media" id="ss-player-media"></div>
+      <div class="ss-player-meta">
+        <h2 class="ss-player-title" id="ss-player-title">Post</h2>
+        <p class="ss-player-sub" id="ss-player-sub"></p>
+        <div class="ss-player-actions">
+          <button type="button" class="trek-btn trek-btn--ghost" id="ss-player-close">Close</button>
+          <button type="button" class="trek-btn trek-btn--primary" id="ss-player-open">Open on platform</button>
         </div>
-        <div>
-          <label for="placeQuery">Location (optional — needed for map pins)</label>
-          <input id="placeQuery" type="search" autocomplete="off" placeholder="Search a place, e.g. Prague Old Town" />
-          <div class="geo-results hidden" id="geoResults"></div>
-          <input type="hidden" id="lat" />
-          <input type="hidden" id="lng" />
-          <input type="hidden" id="placeName" />
-          <div class="post-meta" id="pickedPlace"></div>
-        </div>
-        <div>
-          <label for="notes">Notes (optional)</label>
-          <textarea id="notes" placeholder="Why save this? food tip, viewpoint, hotel…"></textarea>
-        </div>
-        <div class="trek-cluster">
-          <button class="trek-btn trek-btn--primary" id="saveBtn" type="button">Save post</button>
-          <button class="trek-btn" id="clearLocBtn" type="button">Clear location</button>
-        </div>
+        <p class="ss-csp-note">TREK’s plugin sandbox blocks third-party video iframes. Hover (desktop) or tap (mobile) plays a proxied preview when available; full playback opens on the platform.</p>
       </div>
     </div>
   </div>
 
-  <script>
-    var tripId = null;
-    var filter = '';
-    var posts = [];
-    var geoTimer = null;
-    var editingId = null;
+  <div class="ss-modal-backdrop" id="ss-modal" data-open="false" role="dialog" aria-modal="true">
+    <div class="ss-modal">
+      <div class="ss-modal-head">
+        <span>Add social post</span>
+        <button type="button" class="ss-icon-btn" id="ss-modal-close" aria-label="Close">✕</button>
+      </div>
+      <div class="ss-modal-body">
+        <div class="ss-field">
+          <label for="ss-url">Link</label>
+          <div class="ss-loc-row">
+            <input class="trek-input" id="ss-url" type="url" placeholder="Paste Instagram / YouTube / TikTok link…" />
+            <button type="button" class="trek-btn trek-btn--secondary" id="ss-resolve">Look up</button>
+          </div>
+          <div class="ss-status" id="ss-resolve-status"></div>
+        </div>
+        <div class="ss-preview" id="ss-preview">
+          <div class="ss-preview-ph">Paste a link and click Look up to preview</div>
+        </div>
+        <div class="ss-field">
+          <label for="ss-title">Title</label>
+          <input class="trek-input" id="ss-title" type="text" placeholder="Title" />
+        </div>
+        <div class="ss-field">
+          <label for="ss-notes">Notes</label>
+          <textarea class="trek-textarea" id="ss-notes" rows="3" placeholder="Why save this? Tips for the trip…"></textarea>
+        </div>
+        <div class="ss-field">
+          <label for="ss-tags">Tags</label>
+          <input class="trek-input" id="ss-tags" type="text" placeholder="food, hiking, night (comma-separated)" />
+        </div>
+        <div class="ss-field">
+          <label for="ss-category">Category</label>
+          <select class="trek-select" id="ss-category">
+            <option value="">No category</option>
+          </select>
+        </div>
+        <div class="ss-field">
+          <label for="ss-place">Location</label>
+          <div class="ss-loc-row">
+            <input class="trek-input" id="ss-place" type="text" placeholder="Search place name…" />
+            <button type="button" class="trek-btn trek-btn--ghost" id="ss-geocode">Find</button>
+          </div>
+          <div class="ss-loc-row" style="margin-top:6px">
+            <input class="trek-input" id="ss-lat" type="text" inputmode="decimal" placeholder="Latitude" />
+            <input class="trek-input" id="ss-lng" type="text" inputmode="decimal" placeholder="Longitude" />
+            <button type="button" class="trek-btn trek-btn--ghost" id="ss-pick-map" title="Pick on map">📍</button>
+          </div>
+          <div class="ss-loc-coords" id="ss-loc-label"></div>
+        </div>
+      </div>
+      <div class="ss-modal-foot">
+        <button type="button" class="trek-btn trek-btn--ghost" id="ss-cancel">Cancel</button>
+        <button type="button" class="trek-btn trek-btn--primary" id="ss-save" disabled>Save post</button>
+      </div>
+    </div>
+  </div>
 
-    var PLATFORM_LABEL = {
-      youtube: 'YouTube',
-      instagram: 'Instagram',
-      tiktok: 'TikTok'
+  <script src="./vendor/maplibre-gl-csp.js"></script>
+  <script src="./map.js"></script>
+  <script>
+(function () {
+  'use strict';
+
+  var PLATFORM_ICON = { youtube: '▶', tiktok: '♪', instagram: '◎', generic: '🔗' };
+  var PLATFORM_LABEL = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', generic: 'Link' };
+  var CAT_ICONS = ['🍽', '☕', '🛍', '🛏', '📷', '🏛', '🌳', '🎭', '🍻', '⭐'];
+
+  var state = {
+    tripId: null,
+    theme: 'light',
+    links: [],
+    categories: [],
+    selectedId: null,
+    mapEngine: null,
+    pickMode: false,
+    draft: null,
+    scope: 'all',       // all | located | unlocated
+    mapCategory: '',    // category id for map bar
+    view: 'map',        // map | feed
+    playerLinkId: null,
+    reducedMotion: false,
+    isCoarsePointer: false,
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    var d = document.createElement('div');
+    d.textContent = s == null ? '' : String(s);
+    return d.innerHTML;
+  }
+  function safeDataUrl(url) {
+    if (!url || !/^data:image\/(png|jpe?g|gif|webp);/i.test(String(url))) return '';
+    return String(url).replace(/"/g, '');
+  }
+  function openExternal(url) {
+    parent.postMessage({ type: 'trek:openExternal', url: url }, '*');
+  }
+
+  function setStatus(msg, isErr) {
+    var el = $('ss-resolve-status');
+    el.textContent = msg || '';
+    el.dataset.err = isErr ? 'true' : 'false';
+  }
+
+  function openModal() {
+    resetDraft();
+    $('ss-modal').dataset.open = 'true';
+    $('ss-url').focus();
+  }
+  function closeModal() {
+    $('ss-modal').dataset.open = 'false';
+    state.pickMode = false;
+    updateMapHint();
+  }
+  function resetDraft() {
+    state.draft = null;
+    $('ss-url').value = '';
+    $('ss-title').value = '';
+    $('ss-notes').value = '';
+    $('ss-tags').value = '';
+    $('ss-category').value = '';
+    $('ss-place').value = '';
+    $('ss-lat').value = '';
+    $('ss-lng').value = '';
+    $('ss-loc-label').textContent = '';
+    $('ss-save').disabled = true;
+    setStatus('');
+    $('ss-preview').innerHTML = '<div class="ss-preview-ph">Paste a link and click Look up to preview</div>';
+  }
+
+  function renderPreview(preview) {
+    var box = $('ss-preview');
+    var chip = '<span class="ss-platform-chip">' + esc(PLATFORM_LABEL[preview.platform] || preview.platform) + '</span>';
+    if (preview.thumbnail_data) {
+      box.innerHTML = chip + '<img src="' + safeDataUrl(preview.thumbnail_data) + '" alt="" />';
+    } else {
+      box.innerHTML = chip + '<div class="ss-preview-ph">' +
+        esc(PLATFORM_ICON[preview.platform] || '🔗') + '<br/>' +
+        esc(preview.title || 'Preview ready — fill in details and save') +
+        '</div>';
+    }
+  }
+
+  async function resolveUrl() {
+    var url = $('ss-url').value.trim();
+    if (!url) { setStatus('Paste a link first', true); return; }
+    if (!state.tripId) { setStatus('Open a trip first', true); return; }
+    $('ss-resolve').disabled = true;
+    setStatus('Looking up…');
+    try {
+      var data = await trek.invoke('/resolve', {
+        method: 'POST',
+        body: { trip_id: state.tripId, url: url },
+      });
+      state.draft = data.preview;
+      $('ss-url').value = data.preview.url || url;
+      if (data.preview.title) $('ss-title').value = data.preview.title;
+      renderPreview(data.preview);
+      $('ss-save').disabled = false;
+      setStatus('Preview ready — add details and save');
+    } catch (e) {
+      setStatus(e.message || 'Could not look up this link', true);
+      state.draft = {
+        url: url,
+        platform: /instagram/i.test(url) ? 'instagram' : /youtu/i.test(url) ? 'youtube' : /tiktok/i.test(url) ? 'tiktok' : 'generic',
+        media_type: 'post',
+        title: null, caption: null, thumbnail_data: null, embed_html: null, embed_id: null,
+      };
+      $('ss-save').disabled = false;
+      renderPreview(state.draft);
+    } finally {
+      $('ss-resolve').disabled = false;
+    }
+  }
+
+  async function savePost() {
+    if (!state.tripId) { trek.notify('error', 'Open a trip first'); return; }
+    var url = $('ss-url').value.trim();
+    if (!url) { trek.notify('warning', 'Paste a link first'); return; }
+
+    var lat = parseFloat($('ss-lat').value);
+    var lng = parseFloat($('ss-lng').value);
+    var location = null;
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      location = {
+        lat: lat, lng: lng,
+        label: $('ss-loc-label').textContent || $('ss-place').value.trim() || '',
+      };
+    }
+
+    var catSel = $('ss-category');
+    var catOpt = catSel.options[catSel.selectedIndex];
+    var body = {
+      trip_id: state.tripId,
+      url: url,
+      title: $('ss-title').value.trim() || (state.draft && state.draft.title) || null,
+      notes: $('ss-notes').value.trim() || null,
+      tags: $('ss-tags').value,
+      category_id: catSel.value || null,
+      category_name: catSel.value ? (catOpt && catOpt.textContent) : null,
+      location: location,
+      media_type: state.draft && state.draft.media_type,
+      thumbnail_data: state.draft && state.draft.thumbnail_data,
+      preview_anim_data: state.draft && state.draft.preview_anim_data,
+      embed_html: null,
+      embed_id: state.draft && state.draft.embed_id,
+      caption: state.draft && state.draft.caption,
     };
 
-    function $(id) { return document.getElementById(id); }
-
-    function setPickedPlace(name, lat, lng) {
-      $('placeName').value = name || '';
-      $('lat').value = lat == null ? '' : String(lat);
-      $('lng').value = lng == null ? '' : String(lng);
-      if (name && lat != null) {
-        $('pickedPlace').textContent = name + ' · ' + Number(lat).toFixed(4) + ', ' + Number(lng).toFixed(4);
-      } else {
-        $('pickedPlace').textContent = '';
-      }
+    $('ss-save').disabled = true;
+    setStatus('Saving…');
+    try {
+      var res = await trek.invoke('/links', { method: 'POST', body: body });
+      trek.notify('success', 'Post saved');
+      closeModal();
+      await loadLinks();
+      if (res && res.link) selectLink(res.link.id);
+    } catch (e) {
+      setStatus(e.message || 'Save failed', true);
+      trek.notify('error', e.message || 'Save failed');
+      $('ss-save').disabled = false;
     }
+  }
 
-    async function api(path, opts) {
-      opts = opts || {};
-      var data = await trek.invoke(path, {
-        method: opts.method || 'GET',
-        body: opts.body
+  async function geocodePlace() {
+    var q = $('ss-place').value.trim();
+    if (!q) { trek.notify('warning', 'Enter a place name'); return; }
+    try {
+      var data = await trek.invoke('/geocode?q=' + encodeURIComponent(q));
+      var results = data.results || [];
+      if (!results.length) { trek.notify('warning', 'No places found'); return; }
+      var pick = results[0];
+      if (results.length > 1) {
+        var labels = results.map(function (r, i) { return (i + 1) + '. ' + r.label; }).join('\n');
+        var choice = prompt('Pick a result (1–' + results.length + '):\n' + labels, '1');
+        var idx = parseInt(choice, 10) - 1;
+        if (idx >= 0 && idx < results.length) pick = results[idx];
+      }
+      $('ss-lat').value = String(pick.lat);
+      $('ss-lng').value = String(pick.lng);
+      $('ss-loc-label').textContent = pick.label || '';
+      $('ss-place').value = pick.label || q;
+    } catch (e) {
+      trek.notify('error', e.message || 'Geocode failed');
+    }
+  }
+
+  function startPickOnMap() {
+    state.pickMode = true;
+    $('ss-modal').dataset.open = 'false';
+    updateMapHint();
+    trek.notify('info', 'Click the map to set the location');
+  }
+
+  function updateMapHint() {
+    var hint = $('ss-map-hint');
+    if (state.pickMode) {
+      hint.textContent = 'Click the map to set location';
+      hint.dataset.pin = 'true';
+    } else {
+      hint.textContent = 'Posts with a location appear on the map';
+      hint.dataset.pin = 'false';
+    }
+  }
+
+  function renderMapBar() {
+    var bar = $('ss-map-bar');
+    var chips = [{ id: '', icon: '✦', title: 'All' }];
+    state.categories.slice(0, 10).forEach(function (c, i) {
+      chips.push({
+        id: String(c.id),
+        icon: c.icon || CAT_ICONS[i % CAT_ICONS.length],
+        title: c.name,
       });
-      return data;
+    });
+    bar.innerHTML = chips.map(function (c) {
+      return '<button type="button" class="ss-map-chip" data-cat="' + esc(c.id) +
+        '" data-active="' + (state.mapCategory === c.id ? 'true' : 'false') +
+        '" title="' + esc(c.title) + '">' + esc(c.icon) + '</button>';
+    }).join('');
+  }
+
+  async function loadCategories() {
+    try {
+      var data = await trek.invoke('/categories');
+      state.categories = data.categories || [];
+    } catch {
+      state.categories = [];
     }
+    var opts = '<option value="">All Categories</option>';
+    var modalOpts = '<option value="">No category</option>';
+    state.categories.forEach(function (c) {
+      opts += '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>';
+      modalOpts += '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>';
+    });
+    $('ss-filter-category').innerHTML = opts;
+    $('ss-category').innerHTML = modalOpts;
+    renderMapBar();
+  }
 
-    function render() {
-      $('count').textContent = String(posts.length);
-      var list = $('list');
-      list.innerHTML = '';
-
-      if (!tripId) {
-        list.innerHTML = '<div class="empty">Open a trip to save social posts.</div>';
-        return;
+  function filteredLinks() {
+    var search = $('ss-search').value.trim().toLowerCase();
+    var cat = $('ss-filter-category').value || state.mapCategory;
+    return state.links.filter(function (l) {
+      if (state.scope === 'located' && !l.location) return false;
+      if (state.scope === 'unlocated' && l.location) return false;
+      if (cat && String(l.category_id) !== String(cat) && l.category_name !== cat) return false;
+      if (search) {
+        var hay = ((l.title || '') + ' ' + (l.notes || '') + ' ' + (l.url || '') + ' ' + (l.category_name || '')).toLowerCase();
+        if (hay.indexOf(search) < 0) return false;
       }
-      if (!posts.length) {
-        list.innerHTML = '<div class="empty">No posts yet. Paste a link above to start planning from social media.</div>';
-        return;
-      }
+      return true;
+    });
+  }
 
-      posts.forEach(function (post) {
-        var el = document.createElement('article');
-        el.className = 'post';
-        el.dataset.id = String(post.id);
+  function updateCounts() {
+    var all = state.links.length;
+    var loc = state.links.filter(function (l) { return l.location; }).length;
+    $('ss-n-all').textContent = '(' + all + ')';
+    $('ss-n-loc').textContent = '(' + loc + ')';
+    $('ss-n-unloc').textContent = '(' + (all - loc) + ')';
+  }
 
-        var title = post.title || (PLATFORM_LABEL[post.platform] + ' post');
-        var meta = PLATFORM_LABEL[post.platform] || post.platform;
-        if (post.author) meta += ' · @' + post.author;
-        if (post.placeId) meta += ' · on Plan';
+  async function loadLinks() {
+    if (!state.tripId) return;
+    try {
+      var data = await trek.invoke('/links?trip_id=' + encodeURIComponent(state.tripId));
+      state.links = data.links || [];
+      updateCounts();
+      renderList();
+      renderMap();
+    } catch (e) {
+      trek.notify('error', e.message || 'Failed to load posts');
+    }
+  }
 
-        var loc = '';
-        if (post.lat != null && post.lng != null) {
-          loc = (post.placeName || 'Pinned') + ' · ' + Number(post.lat).toFixed(4) + ', ' + Number(post.lng).toFixed(4);
-        } else {
-          loc = 'No location — won’t appear on the map yet';
+  function thumbHtml(link, round) {
+    var poster = link.thumbnail_data
+      ? '<img class="ss-poster" src="' + safeDataUrl(link.thumbnail_data) + '" alt="" />'
+      : '<span>' + esc(PLATFORM_ICON[link.platform] || '🔗') + '</span>';
+    var anim = link.preview_anim_data
+      ? '<img class="ss-anim" src="' + safeDataUrl(link.preview_anim_data) + '" alt="" />'
+      : '';
+    var play = (link.media_type === 'video' || link.platform === 'youtube' || link.platform === 'tiktok' || /reel/i.test(link.url || ''))
+      ? '<span class="ss-play-dot" aria-hidden="true">▶</span>'
+      : '';
+    return poster + anim + play;
+  }
+
+  function startPreview(el, link) {
+    if (!el || state.reducedMotion) return;
+    // Prefer proxied animated preview; otherwise still mark playing for Ken Burns CSS.
+    el.dataset.playing = 'true';
+  }
+  function stopPreview(el) {
+    if (!el) return;
+    el.dataset.playing = 'false';
+  }
+
+  function openPlayer(link) {
+    if (!link) return;
+    state.playerLinkId = link.id;
+    selectLink(link.id);
+    var media = $('ss-player-media');
+    var poster = link.thumbnail_data
+      ? '<img class="ss-poster" src="' + safeDataUrl(link.thumbnail_data) + '" alt="" />'
+      : '';
+    var anim = link.preview_anim_data
+      ? '<img class="ss-anim" src="' + safeDataUrl(link.preview_anim_data) + '" alt="" />'
+      : '';
+    media.innerHTML = poster + anim;
+    if (link.preview_anim_data && !state.reducedMotion) {
+      media.querySelector('.ss-anim').style.opacity = '1';
+      if (media.querySelector('.ss-poster')) media.querySelector('.ss-poster').style.opacity = '0';
+    }
+    $('ss-player-title').textContent = link.title || PLATFORM_LABEL[link.platform] || 'Social post';
+    var bits = [PLATFORM_LABEL[link.platform] || link.platform];
+    if (link.location && link.location.label) bits.push(link.location.label);
+    $('ss-player-sub').textContent = bits.join(' · ');
+    $('ss-player').dataset.open = 'true';
+  }
+  function closePlayer() {
+    $('ss-player').dataset.open = 'false';
+    state.playerLinkId = null;
+    $('ss-player-media').innerHTML = '';
+  }
+
+  function setView(view) {
+    state.view = view === 'feed' ? 'feed' : 'map';
+    $('ss-root').dataset.view = state.view;
+    document.querySelectorAll('.ss-view-toggle button').forEach(function (b) {
+      b.dataset.active = b.dataset.view === state.view ? 'true' : 'false';
+    });
+    renderList();
+    if (state.view === 'map') {
+      requestAnimationFrame(function () {
+        if (state.mapEngine) {
+          state.mapEngine.resize();
+          renderMap();
         }
+      });
+    }
+  }
 
-        el.innerHTML =
-          '<div class="post-top">' +
-            '<div>' +
-              '<div class="post-title"></div>' +
-              '<div class="post-meta"></div>' +
-            '</div>' +
-            '<span class="trek-chip"></span>' +
+  function renderList() {
+    var list = $('ss-list');
+    var links = filteredLinks();
+    if (!links.length) {
+      list.innerHTML = '<div class="ss-empty">No posts match these filters.<br/>Add an Instagram Reel, YouTube video, or TikTok.</div>';
+      return;
+    }
+    list.innerHTML = links.map(function (link) {
+      var sub = [];
+      if (link.category_name) sub.push(link.category_name);
+      if (link.location && link.location.label) sub.push(link.location.label);
+      else if (link.location) sub.push(link.location.lat.toFixed(3) + ', ' + link.location.lng.toFixed(3));
+      else sub.push(PLATFORM_LABEL[link.platform] || link.platform);
+      return (
+        '<div class="ss-item" data-id="' + esc(link.id) + '" data-active="' + (state.selectedId === link.id ? 'true' : 'false') + '">' +
+          '<div class="ss-item-thumb" data-thumb="' + esc(link.id) + '">' + thumbHtml(link) + '</div>' +
+          '<div class="ss-item-body">' +
+            '<div class="ss-item-title">' + esc(link.title || link.url) + '</div>' +
+            '<div class="ss-item-meta">' + esc(sub.join(' · ')) + '</div>' +
           '</div>' +
-          '<div class="post-loc"></div>' +
-          (post.notes ? '<div class="post-meta" style="margin-top:6px"></div>' : '') +
-          '<div class="post-actions">' +
-            '<button class="trek-btn trek-btn--primary" type="button" data-act="open">Open</button>' +
-            '<button class="trek-btn" type="button" data-act="locate">Set location</button>' +
-            '<button class="trek-btn" type="button" data-act="promote"' + (post.placeId || post.lat == null ? ' disabled' : '') + '>Add to Plan</button>' +
-            '<button class="trek-btn" type="button" data-act="delete">Delete</button>' +
+          '<div class="ss-item-actions">' +
+            '<button type="button" class="ss-icon-btn" data-preview="' + esc(link.id) + '" title="Preview">▶</button>' +
+            '<button type="button" class="ss-icon-btn" data-open="' + esc(link.id) + '" title="Open">↗</button>' +
+            '<button type="button" class="ss-icon-btn danger" data-del="' + esc(link.id) + '" title="Delete">🗑</button>' +
           '</div>' +
-          '<div class="loc-panel hidden" data-loc-panel>' +
-            '<label>Search place</label>' +
-            '<input type="search" data-loc-query placeholder="City, neighbourhood, landmark…" />' +
-            '<div class="geo-results" data-loc-results></div>' +
-            '<div class="trek-cluster" style="margin-top:8px">' +
-              '<button class="trek-btn trek-btn--primary" type="button" data-act="save-loc">Save location</button>' +
-              '<button class="trek-btn" type="button" data-act="clear-loc">Remove pin</button>' +
-            '</div>' +
-            '<input type="hidden" data-loc-lat />' +
-            '<input type="hidden" data-loc-lng />' +
-            '<input type="hidden" data-loc-name />' +
-          '</div>';
+        '</div>'
+      );
+    }).join('');
+  }
 
-        el.querySelector('.post-title').textContent = title;
-        el.querySelector('.post-meta').textContent = meta;
-        el.querySelector('.trek-chip').textContent = PLATFORM_LABEL[post.platform] || post.platform;
-        el.querySelector('.post-loc').textContent = loc;
-        if (post.notes) {
-          el.querySelectorAll('.post-meta')[1].textContent = post.notes;
-        }
+  function buildBubble(link) {
+    var el = document.createElement('div');
+    el.className = 'ss-bubble';
+    el.dataset.bubbleId = link.id;
+    if (state.selectedId === link.id) el.dataset.active = 'true';
+    if (link.thumbnail_data || link.preview_anim_data) {
+      el.innerHTML = thumbHtml(link);
+    } else {
+      el.innerHTML = '<div class="ss-bubble-ph">' + esc(PLATFORM_ICON[link.platform] || '🔗') + '</div>';
+    }
+    el.addEventListener('click', function (e) {
+      e.stopPropagation();
+      selectLink(link.id);
+      if (state.isCoarsePointer) openPlayer(link);
+      else startPreview(el, link);
+    });
+    el.addEventListener('mouseenter', function () { startPreview(el, link); });
+    el.addEventListener('mouseleave', function () { stopPreview(el); });
+    return el;
+  }
 
-        list.appendChild(el);
+  function ensureMap() {
+    if (state.mapEngine) return state.mapEngine;
+    state.mapEngine = SSMap.create($('ss-map'), { theme: state.theme });
+    state.mapEngine.onClickPin(function (ll) {
+      if (!state.pickMode) return;
+      $('ss-lat').value = String(ll.lat);
+      $('ss-lng').value = String(ll.lng);
+      if (!$('ss-loc-label').textContent) {
+        $('ss-loc-label').textContent = ll.lat.toFixed(5) + ', ' + ll.lng.toFixed(5);
+      }
+      state.pickMode = false;
+      updateMapHint();
+      $('ss-modal').dataset.open = 'true';
+      trek.notify('success', 'Location set');
+    });
+    return state.mapEngine;
+  }
+
+  function renderMap() {
+    var engine = ensureMap();
+    engine.resize();
+    engine.setTheme(state.theme);
+    var located = filteredLinks().filter(function (l) { return l.location; });
+    if (located.length) engine.fitLinks(located);
+    engine.setMarkers(located, buildBubble);
+  }
+
+  function selectLink(id) {
+    state.selectedId = id;
+    renderList();
+    var link = state.links.find(function (l) { return l.id === id; });
+    if (link && link.location && state.mapEngine) {
+      state.mapEngine.map.easeTo({
+        center: [link.location.lng, link.location.lat],
+        zoom: Math.max(state.mapEngine.map.getZoom(), 12),
       });
+      renderMap();
     }
+  }
 
-    async function loadPosts() {
-      if (!tripId) {
-        posts = [];
-        render();
-        return;
-      }
-      try {
-        var q = '/posts?tripId=' + encodeURIComponent(tripId);
-        if (filter) q += '&platform=' + encodeURIComponent(filter);
-        var data = await api(q);
-        posts = (data && data.posts) || [];
-        render();
-      } catch (e) {
-        trek.notify('error', e.message || 'Failed to load posts');
-      }
+  async function deleteLink(id) {
+    var ok = await trek.confirm({
+      title: 'Delete post',
+      message: 'Remove this social post from the trip?',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await trek.invoke('/links', { method: 'DELETE', body: { id: id } });
+      trek.notify('success', 'Deleted');
+      if (state.selectedId === id) state.selectedId = null;
+      loadLinks();
+    } catch (e) {
+      trek.notify('error', e.message);
     }
+  }
 
-    async function savePost() {
-      if (!tripId) {
-        trek.notify('warn', 'Open a trip first');
-        return;
-      }
-      var url = $('url').value.trim();
-      if (!url) {
-        trek.notify('warn', 'Paste a social link first');
-        return;
-      }
-      var body = {
-        tripId: Number(tripId),
-        url: url,
-        notes: $('notes').value.trim() || null
-      };
-      if ($('lat').value && $('lng').value) {
-        body.lat = Number($('lat').value);
-        body.lng = Number($('lng').value);
-        body.placeName = $('placeName').value || null;
-      }
-      $('saveBtn').disabled = true;
-      try {
-        await api('/posts', { method: 'POST', body: body });
-        $('url').value = '';
-        $('notes').value = '';
-        setPickedPlace('', null, null);
-        $('placeQuery').value = '';
-        $('geoResults').classList.add('hidden');
-        trek.notify('success', 'Post saved');
-        await loadPosts();
-      } catch (e) {
-        trek.notify('error', e.message || 'Could not save');
-      } finally {
-        $('saveBtn').disabled = false;
-      }
+  function setScope(scope) {
+    state.scope = scope;
+    document.querySelectorAll('.ss-seg-btn').forEach(function (b) {
+      b.dataset.active = b.dataset.scope === scope ? 'true' : 'false';
+    });
+    renderList();
+    renderMap();
+  }
+
+  /* ---- Events ---- */
+  $('ss-open-add').addEventListener('click', openModal);
+  $('ss-modal-close').addEventListener('click', closeModal);
+  $('ss-cancel').addEventListener('click', closeModal);
+  $('ss-modal').addEventListener('click', function (e) {
+    if (e.target === $('ss-modal')) closeModal();
+  });
+  $('ss-resolve').addEventListener('click', resolveUrl);
+  $('ss-url').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); resolveUrl(); }
+  });
+  $('ss-save').addEventListener('click', savePost);
+  $('ss-geocode').addEventListener('click', geocodePlace);
+  $('ss-place').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); geocodePlace(); }
+  });
+  $('ss-pick-map').addEventListener('click', startPickOnMap);
+
+  document.querySelectorAll('.ss-view-toggle button').forEach(function (btn) {
+    btn.addEventListener('click', function () { setView(btn.dataset.view); });
+  });
+
+  document.querySelectorAll('.ss-seg-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () { setScope(btn.dataset.scope); });
+  });
+
+  $('ss-filter-category').addEventListener('change', function () {
+    state.mapCategory = $('ss-filter-category').value;
+    renderMapBar();
+    renderList();
+    renderMap();
+  });
+
+  $('ss-map-bar').addEventListener('click', function (e) {
+    var chip = e.target.closest('.ss-map-chip');
+    if (!chip) return;
+    state.mapCategory = chip.dataset.cat || '';
+    $('ss-filter-category').value = state.mapCategory;
+    renderMapBar();
+    renderList();
+    renderMap();
+  });
+
+  var searchTimer;
+  $('ss-search').addEventListener('input', function () {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () { renderList(); renderMap(); }, 180);
+  });
+
+  $('ss-list').addEventListener('click', function (e) {
+    var del = e.target.closest('[data-del]');
+    var open = e.target.closest('[data-open]');
+    var preview = e.target.closest('[data-preview]');
+    var item = e.target.closest('.ss-item');
+    if (del) { e.stopPropagation(); deleteLink(del.dataset.del); return; }
+    if (open) {
+      e.stopPropagation();
+      var link = state.links.find(function (l) { return l.id === open.dataset.open; });
+      if (link) openExternal(link.url);
+      return;
     }
-
-    async function searchGeo(query, resultsEl, onPick) {
-      var q = String(query || '').trim();
-      if (q.length < 2) {
-        resultsEl.classList.add('hidden');
-        resultsEl.innerHTML = '';
-        return;
-      }
-      try {
-        var data = await api('/geocode?q=' + encodeURIComponent(q));
-        var results = (data && data.results) || [];
-        resultsEl.innerHTML = '';
-        if (!results.length) {
-          resultsEl.classList.add('hidden');
-          return;
-        }
-        resultsEl.classList.remove('hidden');
-        results.forEach(function (r) {
-          var btn = document.createElement('button');
-          btn.type = 'button';
-          btn.textContent = r.placeName;
-          btn.addEventListener('click', function () { onPick(r); });
-          resultsEl.appendChild(btn);
-        });
-      } catch (e) {
-        trek.notify('error', e.message || 'Geocode failed');
-      }
+    if (preview) {
+      e.stopPropagation();
+      var pl = state.links.find(function (l) { return l.id === preview.dataset.preview; });
+      if (pl) openPlayer(pl);
+      return;
     }
+    if (item) {
+      var picked = state.links.find(function (l) { return l.id === item.dataset.id; });
+      selectLink(item.dataset.id);
+      if (state.isCoarsePointer && picked) openPlayer(picked);
+    }
+  });
 
-    $('placeQuery').addEventListener('input', function () {
-      clearTimeout(geoTimer);
-      var val = $('placeQuery').value;
-      geoTimer = setTimeout(function () {
-        searchGeo(val, $('geoResults'), function (r) {
-          setPickedPlace(r.placeName, r.lat, r.lng);
-          $('geoResults').classList.add('hidden');
-          $('placeQuery').value = r.placeName.split(',')[0];
-        });
-      }, 350);
-    });
+  $('ss-list').addEventListener('mouseover', function (e) {
+    if (state.isCoarsePointer || state.reducedMotion) return;
+    var thumb = e.target.closest('[data-thumb]');
+    if (!thumb) return;
+    var link = state.links.find(function (l) { return l.id === thumb.dataset.thumb; });
+    startPreview(thumb, link);
+  });
+  $('ss-list').addEventListener('mouseout', function (e) {
+    var thumb = e.target.closest('[data-thumb]');
+    if (!thumb) return;
+    if (e.relatedTarget && thumb.contains(e.relatedTarget)) return;
+    stopPreview(thumb);
+  });
 
-    $('clearLocBtn').addEventListener('click', function () {
-      setPickedPlace('', null, null);
-      $('placeQuery').value = '';
-      $('geoResults').classList.add('hidden');
-    });
+  $('ss-player-close').addEventListener('click', closePlayer);
+  $('ss-player').addEventListener('click', function (e) {
+    if (e.target === $('ss-player')) closePlayer();
+  });
+  $('ss-player-open').addEventListener('click', function () {
+    var link = state.links.find(function (l) { return l.id === state.playerLinkId; });
+    if (link) openExternal(link.url);
+  });
 
-    $('saveBtn').addEventListener('click', savePost);
+  window.addEventListener('resize', function () {
+    if (state.mapEngine) state.mapEngine.resize();
+  });
 
-    $('filters').addEventListener('click', function (ev) {
-      var btn = ev.target.closest('button[data-platform]');
-      if (!btn) return;
-      filter = btn.getAttribute('data-platform') || '';
-      Array.prototype.forEach.call($('filters').querySelectorAll('button'), function (b) {
-        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
-      });
-      loadPosts();
-    });
+  try {
+    state.isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    state.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch (e) { /* ignore */ }
 
-    $('list').addEventListener('click', async function (ev) {
-      var btn = ev.target.closest('button[data-act]');
-      if (!btn) return;
-      var postEl = btn.closest('.post');
-      if (!postEl) return;
-      var id = Number(postEl.dataset.id);
-      var post = posts.find(function (p) { return Number(p.id) === id; });
-      if (!post) return;
-      var act = btn.getAttribute('data-act');
+  trek.onContext(function (ctx) {
+    var nextTheme = ctx.theme === 'dark' ? 'dark' : 'light';
+    if (nextTheme !== state.theme && state.mapEngine) state.mapEngine.setTheme(nextTheme);
+    state.theme = nextTheme;
+    if (ctx.appearance && ctx.appearance.reducedMotion) state.reducedMotion = true;
+    state.tripId = ctx.tripId;
+    if (state.tripId) {
+      loadCategories().then(loadLinks);
+    } else {
+      trek.notify('warning', 'Open a trip to use Social TREK');
+    }
+  });
 
-      if (act === 'open') {
-        trek.openExternal(post.url);
-        return;
-      }
-
-      if (act === 'delete') {
-        var ok = await trek.confirm({
-          title: 'Delete post?',
-          message: 'Remove this social link from the trip. Map pins and Plan places are not deleted automatically.',
-          confirmLabel: 'Delete',
-          danger: true
-        });
-        if (!ok) return;
-        try {
-          await api('/posts/delete', { method: 'POST', body: { id: id } });
-          trek.notify('success', 'Deleted');
-          await loadPosts();
-        } catch (e) {
-          trek.notify('error', e.message || 'Delete failed');
-        }
-        return;
-      }
-
-      if (act === 'promote') {
-        try {
-          await api('/posts/promote', { method: 'POST', body: { id: id } });
-          trek.notify('success', 'Added to Plan as a place');
-          await loadPosts();
-        } catch (e) {
-          trek.notify('error', e.message || 'Promote failed');
-        }
-        return;
-      }
-
-      if (act === 'locate') {
-        var panel = postEl.querySelector('[data-loc-panel]');
-        panel.classList.toggle('hidden');
-        editingId = id;
-        return;
-      }
-
-      if (act === 'save-loc') {
-        var lat = postEl.querySelector('[data-loc-lat]').value;
-        var lng = postEl.querySelector('[data-loc-lng]').value;
-        var name = postEl.querySelector('[data-loc-name]').value;
-        if (!lat || !lng) {
-          trek.notify('warn', 'Pick a search result first');
-          return;
-        }
-        try {
-          await api('/posts/update', {
-            method: 'PATCH',
-            body: {
-              id: id,
-              lat: Number(lat),
-              lng: Number(lng),
-              placeName: name || null
-            }
-          });
-          trek.notify('success', 'Location saved — pin will show on Plan map');
-          await loadPosts();
-        } catch (e) {
-          trek.notify('error', e.message || 'Update failed');
-        }
-        return;
-      }
-
-      if (act === 'clear-loc') {
-        try {
-          await api('/posts/update', {
-            method: 'PATCH',
-            body: { id: id, lat: null, lng: null, placeName: null }
-          });
-          trek.notify('success', 'Pin removed');
-          await loadPosts();
-        } catch (e) {
-          trek.notify('error', e.message || 'Update failed');
-        }
-      }
-    });
-
-    $('list').addEventListener('input', function (ev) {
-      var input = ev.target.closest('[data-loc-query]');
-      if (!input) return;
-      var postEl = input.closest('.post');
-      var resultsEl = postEl.querySelector('[data-loc-results]');
-      clearTimeout(geoTimer);
-      geoTimer = setTimeout(function () {
-        searchGeo(input.value, resultsEl, function (r) {
-          postEl.querySelector('[data-loc-lat]').value = String(r.lat);
-          postEl.querySelector('[data-loc-lng]').value = String(r.lng);
-          postEl.querySelector('[data-loc-name]').value = r.placeName;
-          resultsEl.classList.add('hidden');
-          input.value = r.placeName.split(',')[0];
-        });
-      }, 350);
-    });
-
-    trek.onContext(function (ctx) {
-      var next = ctx.tripId != null ? String(ctx.tripId) : null;
-      if (next !== tripId) {
-        tripId = next;
-        loadPosts();
-      }
-    });
-
+  if (typeof trek.onEvent === 'function') {
     trek.onEvent(function (ev) {
       if (!ev || !ev.event) return;
-      if (String(ev.event).indexOf('posts-changed') >= 0) loadPosts();
+      if (String(ev.event).indexOf('posts-changed') >= 0) loadLinks();
     });
+  }
+
+  if (typeof trek.ready === 'function') trek.ready();
+})();
   </script>
 </body>
 </html>

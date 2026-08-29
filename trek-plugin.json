@@ -1,37 +1,53 @@
 {
   "id": "social-trek",
   "name": "Social TREK",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "apiVersion": 1,
   "author": "Jeff Gallini",
-  "description": "Save Instagram, TikTok, and YouTube travel posts on a trip and pin them on the Plan map.",
+  "description": "Save Instagram, TikTok, and YouTube posts on a trip — browse them on a map or feed with hover/tap previews.",
   "type": "trip-page",
   "trek": ">=4.0.0 <5.0.0",
   "nativeModules": false,
   "permissions": [
     "db:own",
     "db:read:trips",
+    "db:read:users",
+    "db:read:categories",
     "db:write:places",
-    "db:write:itinerary",
     "db:meta",
     "hook:map-marker-provider",
     "hook:place-detail-provider",
     "ws:broadcast:trip",
+    "geolocation:read",
     "http:outbound:www.youtube.com",
+    "http:outbound:youtube.com",
+    "http:outbound:youtu.be",
     "http:outbound:www.tiktok.com",
-    "http:outbound:nominatim.openstreetmap.org"
+    "http:outbound:tiktok.com",
+    "http:outbound:www.instagram.com",
+    "http:outbound:instagram.com",
+    "http:outbound:i.ytimg.com",
+    "http:outbound:nominatim.openstreetmap.org",
+    "http:outbound:tiles.openfreemap.org"
   ],
   "egress": [
     "www.youtube.com",
+    "youtube.com",
+    "youtu.be",
     "www.tiktok.com",
-    "nominatim.openstreetmap.org"
+    "tiktok.com",
+    "www.instagram.com",
+    "instagram.com",
+    "i.ytimg.com",
+    "nominatim.openstreetmap.org",
+    "tiles.openfreemap.org"
   ],
   "requiredAddons": [],
   "pluginDependencies": [],
+  "icon": "Clapperboard",
   "capabilities": {
     "tripPage": {
       "position": 1
     }
-  },
-  "icon": "Clapperboard"
+  }
 }

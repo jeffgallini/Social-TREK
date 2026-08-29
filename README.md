@@ -1,68 +1,66 @@
 # Social TREK
 
-Save Instagram, TikTok, and YouTube travel posts on a trip tab, then pin them on TREK’s Plan map.
+Save Instagram, TikTok, and YouTube travel posts on a trip — browse them on a full-bleed map or a feed, with hover/tap previews.
 
 ![screenshot](./docs/screenshot.png)
 
 ## What it does
 
-Social TREK adds a **Social** tab inside every trip. Paste a reel, TikTok, or YouTube link, optionally attach a location, and the post is stored on that trip.
+Social TREK adds a **Social** tab inside every trip planner. Paste a Reel, TikTok, or YouTube link, look up metadata (title + thumbnail), optionally pin a place, and save it to the trip.
 
-Posts that have coordinates appear as markers on the Plan map (via TREK’s `mapMarkerProvider` hook). From the Social tab you can also **Add to Plan**, which creates a real TREK place so the stop participates in day planning and routing.
+Browse posts in two modes:
 
-## How to use
+- **Map** — OpenFreeMap basemap with circular photo pins (Plan-style), category chips, and a glass side rail
+- **Feed** — A taller media list for scrolling through saves
 
-1. Install the plugin in Admin → Plugins (upload a pack, or link the folder in development).
-2. Grant the listed permissions when prompted.
-3. Open a trip → **Social** tab.
-4. Paste an Instagram / TikTok / YouTube URL.
-5. Search for a place to pin it (required for map markers).
-6. Switch to **Plan** to see pins on the map. Tap a pin’s link to open the post.
-7. Optional: **Add to Plan** turns a saved post into a native place.
+On desktop, hovering a YouTube thumbnail plays a proxied animated preview when available. On mobile, tapping opens a preview sheet. Full playback opens on the platform (TREK’s plugin CSP blocks third-party video iframes).
+
+Located posts also appear as pins on TREK’s native Plan map via `mapMarkerProvider`.
 
 ## Screenshots
 
-![Social trip tab](./docs/screenshot.png)
+![Social map and feed](./docs/screenshot.png)
 
 ## Permissions
 
 | Permission | Why |
 |---|---|
-| `db:own` | Store saved social posts in the plugin’s SQLite database |
-| `db:read:trips` | Verify the acting user can access the open trip |
-| `db:write:places` | Promote a post into a native Plan place |
-| `db:write:itinerary` | Optionally assign a promoted place to a day |
-| `db:meta` | Attach the social URL to a promoted place |
+| `db:own` | Store saved social posts in the plugin SQLite database |
+| `db:read:trips` | Verify trip membership for the acting user |
+| `db:read:users` | Show who saved a post |
+| `db:read:categories` | Category filter chips matching TREK place categories |
+| `db:write:places` | Optional promote-to-place (when used) |
+| `db:meta` | Attach social metadata to promoted places |
 | `hook:map-marker-provider` | Draw post pins on the Plan map |
-| `hook:place-detail-provider` | Show the social link on promoted places |
+| `hook:place-detail-provider` | Place-detail contributions |
 | `ws:broadcast:trip` | Refresh open Social tabs when posts change |
-| `http:outbound:www.youtube.com` | Fetch YouTube oEmbed titles |
-| `http:outbound:www.tiktok.com` | Fetch TikTok oEmbed titles |
-| `http:outbound:nominatim.openstreetmap.org` | Geocode place names for map pins |
-
-## Limits & notes
-
-- Plugin iframes cannot embed Instagram / TikTok / YouTube players (TREK CSP). Posts open externally via `trek.openExternal`.
-- Map markers are host-drawn: label, popup text, and link only — no in-map video.
-- Instagram public oEmbed needs a Meta app token; titles may be blank until you edit them.
-- Location is usually manual (search) because social platforms rarely expose coordinates in public metadata.
-- Marker icons use Lucide names (`Youtube`, `Camera`, `Music2`), not brand logos.
+| `geolocation:read` | Optional “near me” / location helpers |
+| `http:outbound:www.youtube.com` | YouTube oEmbed |
+| `http:outbound:youtube.com` | YouTube oEmbed host variant |
+| `http:outbound:youtu.be` | Short YouTube links |
+| `http:outbound:www.tiktok.com` | TikTok oEmbed |
+| `http:outbound:tiktok.com` | TikTok host variant |
+| `http:outbound:www.instagram.com` | Instagram metadata (best-effort) |
+| `http:outbound:instagram.com` | Instagram host variant |
+| `http:outbound:i.ytimg.com` | YouTube thumbnails + animated previews |
+| `http:outbound:nominatim.openstreetmap.org` | Place geocoding |
+| `http:outbound:tiles.openfreemap.org` | MapLibre basemap tiles |
 
 ## Setup
 
-1. Pack the plugin: `npm install && npm run pack`.
-2. In TREK: Admin → Plugins → Install from file (the `.tgz`), or link the folder with `npx trek-plugin-sdk link` while developing.
-3. Review and accept the permissions (SQLite storage, trip access, map markers, outbound hosts for oEmbed/geocoding).
-4. Open any trip — the **Social** tab appears in the planner bar.
+1. Pack: `npm install && npm run pack`
+2. In TREK: Admin → Plugins → install the `.zip` / `.tgz`, review permissions, activate
+3. Open a trip → **Social** tab
+4. Add posts, switch Map / Feed, hover or tap for previews
 
-No API keys are required. YouTube/TikTok titles use public oEmbed; place search uses OpenStreetMap Nominatim.
+No API keys required. Instagram title/thumbnail enrichment is best-effort (Meta often blocks anonymous oEmbed).
 
 ## Development
 
 ```bash
 npm install
-npm run dev          # trek-plugin-sdk local preview
-npm test             # parse / platform unit tests
+npm test
+npm run dev
 npx trek-plugin-sdk validate
 npx trek-plugin-sdk pack
 ```
