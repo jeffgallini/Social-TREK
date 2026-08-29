@@ -1,0 +1,18 @@
+{
+  "actingUserId": 1,
+  "trips": {
+    "1": {
+      "members": [1, 2],
+      "data": {
+        "id": 1,
+        "title": "Japan 2026",
+        "start_date": "2026-08-01",
+        "end_date": "2026-08-14"
+      }
+    }
+  },
+  "users": {
+    "1": { "id": 1, "username": "alex", "display_name": "Alex" },
+    "2": { "id": 2, "username": "sam", "display_name": "Sam" }
+  }
+}

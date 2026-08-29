@@ -1,0 +1,18 @@
+{
+  "name": "social-saver",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "dev": "npx -y trek-plugin-sdk dev",
+    "pack": "npx -y trek-plugin-sdk pack",
+    "shot": "npx -y trek-plugin-sdk shot --dark",
+    "preview-shot": "npx -y trek-plugin-sdk shot --preview"
+  },
+  "devDependencies": {
+    "trek-plugin-sdk": "^1.6.0"
+  },
+  "dependencies": {
+    "maplibre-gl": "^4.7.1"
+  }
+}
