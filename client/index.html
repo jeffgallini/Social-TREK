@@ -7,25 +7,21 @@
   <!-- trek:ui -->
   <style>
     html, body {
-      height: 100%;
       margin: 0;
+      min-height: 100%;
     }
     body {
-      overflow: hidden;
+      overflow: auto;
     }
     .app {
-      height: 100%;
-      display: flex;
-      flex-direction: column;
+      min-height: 100%;
       box-sizing: border-box;
       padding: 12px 14px 18px;
-      gap: 12px;
     }
-    .app-scroll {
-      flex: 1;
-      min-height: 0;
-      overflow: auto;
-      -webkit-overflow-scrolling: touch;
+    .app-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
     .hero-row {
       display: flex;
@@ -162,47 +158,47 @@
 </head>
 <body>
   <div class="app">
-    <div class="hero-row">
-      <div>
-        <div class="trek-title">Social</div>
-        <p class="trek-muted" style="margin: 4px 0 0">Save Instagram, TikTok &amp; YouTube posts for this trip. Pins with a location show on the Plan map.</p>
+    <div class="app-inner">
+      <div class="hero-row">
+        <div>
+          <div class="trek-title">Social</div>
+          <p class="trek-muted" style="margin: 4px 0 0">Save Instagram, TikTok &amp; YouTube posts for this trip. Pins with a location show on the Plan map.</p>
+        </div>
+        <span class="trek-chip trek-chip--accent count-chip" id="count">0</span>
       </div>
-      <span class="trek-chip trek-chip--accent count-chip" id="count">0</span>
-    </div>
 
-    <div class="composer" id="composer">
-      <div>
-        <label for="url">Post link</label>
-        <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=… or Instagram / TikTok URL" />
+      <div class="filters" id="filters">
+        <button class="trek-btn" type="button" data-platform="" aria-pressed="true">All</button>
+        <button class="trek-btn" type="button" data-platform="youtube" aria-pressed="false">YouTube</button>
+        <button class="trek-btn" type="button" data-platform="instagram" aria-pressed="false">Instagram</button>
+        <button class="trek-btn" type="button" data-platform="tiktok" aria-pressed="false">TikTok</button>
       </div>
-      <div>
-        <label for="placeQuery">Location (optional — needed for map pins)</label>
-        <input id="placeQuery" type="search" autocomplete="off" placeholder="Search a place, e.g. Prague Old Town" />
-        <div class="geo-results hidden" id="geoResults"></div>
-        <input type="hidden" id="lat" />
-        <input type="hidden" id="lng" />
-        <input type="hidden" id="placeName" />
-        <div class="post-meta" id="pickedPlace"></div>
-      </div>
-      <div>
-        <label for="notes">Notes (optional)</label>
-        <textarea id="notes" placeholder="Why save this? food tip, viewpoint, hotel…"></textarea>
-      </div>
-      <div class="trek-cluster">
-        <button class="trek-btn trek-btn--primary" id="saveBtn" type="button">Save post</button>
-        <button class="trek-btn" id="clearLocBtn" type="button">Clear location</button>
-      </div>
-    </div>
 
-    <div class="filters" id="filters">
-      <button class="trek-btn" type="button" data-platform="" aria-pressed="true">All</button>
-      <button class="trek-btn" type="button" data-platform="youtube" aria-pressed="false">YouTube</button>
-      <button class="trek-btn" type="button" data-platform="instagram" aria-pressed="false">Instagram</button>
-      <button class="trek-btn" type="button" data-platform="tiktok" aria-pressed="false">TikTok</button>
-    </div>
-
-    <div class="app-scroll">
       <div class="post-list" id="list"></div>
+
+      <div class="composer" id="composer">
+        <div>
+          <label for="url">Post link</label>
+          <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=… or Instagram / TikTok URL" />
+        </div>
+        <div>
+          <label for="placeQuery">Location (optional — needed for map pins)</label>
+          <input id="placeQuery" type="search" autocomplete="off" placeholder="Search a place, e.g. Prague Old Town" />
+          <div class="geo-results hidden" id="geoResults"></div>
+          <input type="hidden" id="lat" />
+          <input type="hidden" id="lng" />
+          <input type="hidden" id="placeName" />
+          <div class="post-meta" id="pickedPlace"></div>
+        </div>
+        <div>
+          <label for="notes">Notes (optional)</label>
+          <textarea id="notes" placeholder="Why save this? food tip, viewpoint, hotel…"></textarea>
+        </div>
+        <div class="trek-cluster">
+          <button class="trek-btn trek-btn--primary" id="saveBtn" type="button">Save post</button>
+          <button class="trek-btn" id="clearLocBtn" type="button">Clear location</button>
+        </div>
+      </div>
     </div>
   </div>
 
