@@ -1,0 +1,5 @@
+node_modules/
+.trek-dev/
+plugin.zip
+*.tgz
+.DS_Store

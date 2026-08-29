@@ -1,0 +1,15 @@
+{
+  "name": "social-trek",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "dev": "trek-plugin-sdk dev",
+    "pack": "trek-plugin-sdk pack",
+    "validate": "trek-plugin-sdk validate",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "trek-plugin-sdk": "^1.6.0"
+  }
+}

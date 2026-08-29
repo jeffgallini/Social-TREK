@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Social TREK</title>
+  <!-- trek:ui -->
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+    body {
+      overflow: hidden;
+    }
+    .app {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      padding: 12px 14px 18px;
+      gap: 12px;
+    }
+    .app-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .hero-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .hero-row .trek-title {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+    .composer {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-md, 12px);
+      background: var(--bg-secondary);
+    }
+    .composer label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .composer input,
+    .composer textarea {
+      width: 100%;
+      box-sizing: border-box;
+      font-size: 16px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-primary);
+      background: var(--bg-input);
+      color: var(--text-primary);
+    }
+    .composer textarea {
+      min-height: 64px;
+      resize: vertical;
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .row-2 { grid-template-columns: 1fr; }
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .filters button[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+    .post-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 24px;
+    }
+    .post {
+      border: 1px solid var(--border-primary);
+      border-radius: 12px;
+      padding: 12px;
+      background: var(--bg-card);
+    }
+    .post-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .post-title {
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .post-meta {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .post-loc {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .post-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .empty {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--text-muted);
+    }
+    .geo-results {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .geo-results button {
+      text-align: left;
+      font-size: 13px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-faint);
+      background: var(--bg-hover);
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .geo-results button:hover {
+      background: var(--accent-subtle);
+      color: var(--text-primary);
+    }
+    .loc-panel {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-faint);
+    }
+    .hidden { display: none !important; }
+    .count-chip { white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="hero-row">
+      <div>
+        <div class="trek-title">Social</div>
+        <p class="trek-muted" style="margin: 4px 0 0">Save Instagram, TikTok &amp; YouTube posts for this trip. Pins with a location show on the Plan map.</p>
+      </div>
+      <span class="trek-chip trek-chip--accent count-chip" id="count">0</span>
+    </div>
+
+    <div class="composer" id="composer">
+      <div>
+        <label for="url">Post link</label>
+        <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=… or Instagram / TikTok URL" />
+      </div>
+      <div>
+        <label for="placeQuery">Location (optional — needed for map pins)</label>
+        <input id="placeQuery" type="search" autocomplete="off" placeholder="Search a place, e.g. Prague Old Town" />
+        <div class="geo-results hidden" id="geoResults"></div>
+        <input type="hidden" id="lat" />
+        <input type="hidden" id="lng" />
+        <input type="hidden" id="placeName" />
+        <div class="post-meta" id="pickedPlace"></div>
+      </div>
+      <div>
+        <label for="notes">Notes (optional)</label>
+        <textarea id="notes" placeholder="Why save this? food tip, viewpoint, hotel…"></textarea>
+      </div>
+      <div class="trek-cluster">
+        <button class="trek-btn trek-btn--primary" id="saveBtn" type="button">Save post</button>
+        <button class="trek-btn" id="clearLocBtn" type="button">Clear location</button>
+      </div>
+    </div>
+
+    <div class="filters" id="filters">
+      <button class="trek-btn" type="button" data-platform="" aria-pressed="true">All</button>
+      <button class="trek-btn" type="button" data-platform="youtube" aria-pressed="false">YouTube</button>
+      <button class="trek-btn" type="button" data-platform="instagram" aria-pressed="false">Instagram</button>
+      <button class="trek-btn" type="button" data-platform="tiktok" aria-pressed="false">TikTok</button>
+    </div>
+
+    <div class="app-scroll">
+      <div class="post-list" id="list"></div>
+    </div>
+  </div>
+
+  <script>
+    var tripId = null;
+    var filter = '';
+    var posts = [];
+    var geoTimer = null;
+    var editingId = null;
+
+    var PLATFORM_LABEL = {
+      youtube: 'YouTube',
+      instagram: 'Instagram',
+      tiktok: 'TikTok'
+    };
+
+    function $(id) { return document.getElementById(id); }
+
+    function setPickedPlace(name, lat, lng) {
+      $('placeName').value = name || '';
+      $('lat').value = lat == null ? '' : String(lat);
+      $('lng').value = lng == null ? '' : String(lng);
+      if (name && lat != null) {
+        $('pickedPlace').textContent = name + ' · ' + Number(lat).toFixed(4) + ', ' + Number(lng).toFixed(4);
+      } else {
+        $('pickedPlace').textContent = '';
+      }
+    }
+
+    async function api(path, opts) {
+      opts = opts || {};
+      var data = await trek.invoke(path, {
+        method: opts.method || 'GET',
+        body: opts.body
+      });
+      return data;
+    }
+
+    function render() {
+      $('count').textContent = String(posts.length);
+      var list = $('list');
+      list.innerHTML = '';
+
+      if (!tripId) {
+        list.innerHTML = '<div class="empty">Open a trip to save social posts.</div>';
+        return;
+      }
+      if (!posts.length) {
+        list.innerHTML = '<div class="empty">No posts yet. Paste a link above to start planning from social media.</div>';
+        return;
+      }
+
+      posts.forEach(function (post) {
+        var el = document.createElement('article');
+        el.className = 'post';
+        el.dataset.id = String(post.id);
+
+        var title = post.title || (PLATFORM_LABEL[post.platform] + ' post');
+        var meta = PLATFORM_LABEL[post.platform] || post.platform;
+        if (post.author) meta += ' · @' + post.author;
+        if (post.placeId) meta += ' · on Plan';
+
+        var loc = '';
+        if (post.lat != null && post.lng != null) {
+          loc = (post.placeName || 'Pinned') + ' · ' + Number(post.lat).toFixed(4) + ', ' + Number(post.lng).toFixed(4);
+        } else {
+          loc = 'No location — won’t appear on the map yet';
+        }
+
+        el.innerHTML =
+          '<div class="post-top">' +
+            '<div>' +
+              '<div class="post-title"></div>' +
+              '<div class="post-meta"></div>' +
+            '</div>' +
+            '<span class="trek-chip"></span>' +
+          '</div>' +
+          '<div class="post-loc"></div>' +
+          (post.notes ? '<div class="post-meta" style="margin-top:6px"></div>' : '') +
+          '<div class="post-actions">' +
+            '<button class="trek-btn trek-btn--primary" type="button" data-act="open">Open</button>' +
+            '<button class="trek-btn" type="button" data-act="locate">Set location</button>' +
+            '<button class="trek-btn" type="button" data-act="promote"' + (post.placeId || post.lat == null ? ' disabled' : '') + '>Add to Plan</button>' +
+            '<button class="trek-btn" type="button" data-act="delete">Delete</button>' +
+          '</div>' +
+          '<div class="loc-panel hidden" data-loc-panel>' +
+            '<label>Search place</label>' +
+            '<input type="search" data-loc-query placeholder="City, neighbourhood, landmark…" />' +
+            '<div class="geo-results" data-loc-results></div>' +
+            '<div class="trek-cluster" style="margin-top:8px">' +
+              '<button class="trek-btn trek-btn--primary" type="button" data-act="save-loc">Save location</button>' +
+              '<button class="trek-btn" type="button" data-act="clear-loc">Remove pin</button>' +
+            '</div>' +
+            '<input type="hidden" data-loc-lat />' +
+            '<input type="hidden" data-loc-lng />' +
+            '<input type="hidden" data-loc-name />' +
+          '</div>';
+
+        el.querySelector('.post-title').textContent = title;
+        el.querySelector('.post-meta').textContent = meta;
+        el.querySelector('.trek-chip').textContent = PLATFORM_LABEL[post.platform] || post.platform;
+        el.querySelector('.post-loc').textContent = loc;
+        if (post.notes) {
+          el.querySelectorAll('.post-meta')[1].textContent = post.notes;
+        }
+
+        list.appendChild(el);
+      });
+    }
+
+    async function loadPosts() {
+      if (!tripId) {
+        posts = [];
+        render();
+        return;
+      }
+      try {
+        var q = '/posts?tripId=' + encodeURIComponent(tripId);
+        if (filter) q += '&platform=' + encodeURIComponent(filter);
+        var data = await api(q);
+        posts = (data && data.posts) || [];
+        render();
+      } catch (e) {
+        trek.notify('error', e.message || 'Failed to load posts');
+      }
+    }
+
+    async function savePost() {
+      if (!tripId) {
+        trek.notify('warn', 'Open a trip first');
+        return;
+      }
+      var url = $('url').value.trim();
+      if (!url) {
+        trek.notify('warn', 'Paste a social link first');
+        return;
+      }
+      var body = {
+        tripId: Number(tripId),
+        url: url,
+        notes: $('notes').value.trim() || null
+      };
+      if ($('lat').value && $('lng').value) {
+        body.lat = Number($('lat').value);
+        body.lng = Number($('lng').value);
+        body.placeName = $('placeName').value || null;
+      }
+      $('saveBtn').disabled = true;
+      try {
+        await api('/posts', { method: 'POST', body: body });
+        $('url').value = '';
+        $('notes').value = '';
+        setPickedPlace('', null, null);
+        $('placeQuery').value = '';
+        $('geoResults').classList.add('hidden');
+        trek.notify('success', 'Post saved');
+        await loadPosts();
+      } catch (e) {
+        trek.notify('error', e.message || 'Could not save');
+      } finally {
+        $('saveBtn').disabled = false;
+      }
+    }
+
+    async function searchGeo(query, resultsEl, onPick) {
+      var q = String(query || '').trim();
+      if (q.length < 2) {
+        resultsEl.classList.add('hidden');
+        resultsEl.innerHTML = '';
+        return;
+      }
+      try {
+        var data = await api('/geocode?q=' + encodeURIComponent(q));
+        var results = (data && data.results) || [];
+        resultsEl.innerHTML = '';
+        if (!results.length) {
+          resultsEl.classList.add('hidden');
+          return;
+        }
+        resultsEl.classList.remove('hidden');
+        results.forEach(function (r) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = r.placeName;
+          btn.addEventListener('click', function () { onPick(r); });
+          resultsEl.appendChild(btn);
+        });
+      } catch (e) {
+        trek.notify('error', e.message || 'Geocode failed');
+      }
+    }
+
+    $('placeQuery').addEventListener('input', function () {
+      clearTimeout(geoTimer);
+      var val = $('placeQuery').value;
+      geoTimer = setTimeout(function () {
+        searchGeo(val, $('geoResults'), function (r) {
+          setPickedPlace(r.placeName, r.lat, r.lng);
+          $('geoResults').classList.add('hidden');
+          $('placeQuery').value = r.placeName.split(',')[0];
+        });
+      }, 350);
+    });
+
+    $('clearLocBtn').addEventListener('click', function () {
+      setPickedPlace('', null, null);
+      $('placeQuery').value = '';
+      $('geoResults').classList.add('hidden');
+    });
+
+    $('saveBtn').addEventListener('click', savePost);
+
+    $('filters').addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button[data-platform]');
+      if (!btn) return;
+      filter = btn.getAttribute('data-platform') || '';
+      Array.prototype.forEach.call($('filters').querySelectorAll('button'), function (b) {
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+      loadPosts();
+    });
+
+    $('list').addEventListener('click', async function (ev) {
+      var btn = ev.target.closest('button[data-act]');
+      if (!btn) return;
+      var postEl = btn.closest('.post');
+      if (!postEl) return;
+      var id = Number(postEl.dataset.id);
+      var post = posts.find(function (p) { return Number(p.id) === id; });
+      if (!post) return;
+      var act = btn.getAttribute('data-act');
+
+      if (act === 'open') {
+        trek.openExternal(post.url);
+        return;
+      }
+
+      if (act === 'delete') {
+        var ok = await trek.confirm({
+          title: 'Delete post?',
+          message: 'Remove this social link from the trip. Map pins and Plan places are not deleted automatically.',
+          confirmLabel: 'Delete',
+          danger: true
+        });
+        if (!ok) return;
+        try {
+          await api('/posts/delete', { method: 'POST', body: { id: id } });
+          trek.notify('success', 'Deleted');
+          await loadPosts();
+        } catch (e) {
+          trek.notify('error', e.message || 'Delete failed');
+        }
+        return;
+      }
+
+      if (act === 'promote') {
+        try {
+          await api('/posts/promote', { method: 'POST', body: { id: id } });
+          trek.notify('success', 'Added to Plan as a place');
+          await loadPosts();
+        } catch (e) {
+          trek.notify('error', e.message || 'Promote failed');
+        }
+        return;
+      }
+
+      if (act === 'locate') {
+        var panel = postEl.querySelector('[data-loc-panel]');
+        panel.classList.toggle('hidden');
+        editingId = id;
+        return;
+      }
+
+      if (act === 'save-loc') {
+        var lat = postEl.querySelector('[data-loc-lat]').value;
+        var lng = postEl.querySelector('[data-loc-lng]').value;
+        var name = postEl.querySelector('[data-loc-name]').value;
+        if (!lat || !lng) {
+          trek.notify('warn', 'Pick a search result first');
+          return;
+        }
+        try {
+          await api('/posts/update', {
+            method: 'PATCH',
+            body: {
+              id: id,
+              lat: Number(lat),
+              lng: Number(lng),
+              placeName: name || null
+            }
+          });
+          trek.notify('success', 'Location saved — pin will show on Plan map');
+          await loadPosts();
+        } catch (e) {
+          trek.notify('error', e.message || 'Update failed');
+        }
+        return;
+      }
+
+      if (act === 'clear-loc') {
+        try {
+          await api('/posts/update', {
+            method: 'PATCH',
+            body: { id: id, lat: null, lng: null, placeName: null }
+          });
+          trek.notify('success', 'Pin removed');
+          await loadPosts();
+        } catch (e) {
+          trek.notify('error', e.message || 'Update failed');
+        }
+      }
+    });
+
+    $('list').addEventListener('input', function (ev) {
+      var input = ev.target.closest('[data-loc-query]');
+      if (!input) return;
+      var postEl = input.closest('.post');
+      var resultsEl = postEl.querySelector('[data-loc-results]');
+      clearTimeout(geoTimer);
+      geoTimer = setTimeout(function () {
+        searchGeo(input.value, resultsEl, function (r) {
+          postEl.querySelector('[data-loc-lat]').value = String(r.lat);
+          postEl.querySelector('[data-loc-lng]').value = String(r.lng);
+          postEl.querySelector('[data-loc-name]').value = r.placeName;
+          resultsEl.classList.add('hidden');
+          input.value = r.placeName.split(',')[0];
+        });
+      }, 350);
+    });
+
+    trek.onContext(function (ctx) {
+      var next = ctx.tripId != null ? String(ctx.tripId) : null;
+      if (next !== tripId) {
+        tripId = next;
+        loadPosts();
+      }
+    });
+
+    trek.onEvent(function (ev) {
+      if (!ev || !ev.event) return;
+      if (String(ev.event).indexOf('posts-changed') >= 0) loadPosts();
+    });
+  </script>
+</body>
+</html>
